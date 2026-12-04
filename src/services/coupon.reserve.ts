@@ -6,6 +6,7 @@ import { AppError } from '../errors/AppError';
 import type { ReserveResult } from '../dtos/coupon.dto';
 import { couponDiscount } from './coupon.discount';
 import { releaseOne } from './coupon.release';
+import { recordCouponEvent } from './coupon.events';
 
 export interface ReserveInput {
   code: string;
@@ -54,7 +55,7 @@ export async function reserveCoupon(
     });
   }
   const expiredFilter = { cartId, userId, expiresAt: mongoose.trusted({ $lte: now }) };
-  while (await releaseOne(expiredFilter, session, now)) continue;
+  while (await releaseOne(expiredFilter, session, now, 'EXPIRED')) continue;
   const holder = await CouponReservation.exists({
     status: 'RESERVED',
     $or: [{ cartId, userId }, { auditId }],
@@ -102,8 +103,15 @@ export async function reserveCoupon(
       ],
       { session },
     );
+    const reservationId = String(created?._id);
+    await recordCouponEvent(
+      'RESERVED',
+      { auditId, couponCode: code, userId, reservationId, discount: discountAmount },
+      now,
+      session,
+    );
     return {
-      reservationId: String(created?._id),
+      reservationId,
       code,
       discountAmount,
       remainingUses: updated.remainingUses,

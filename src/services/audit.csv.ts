@@ -9,7 +9,7 @@ function stripControlChars(s: string): string {
     .join('');
 }
 
-function csvCell(v: unknown): string {
+export function csvCell(v: unknown): string {
   const s = stripControlChars(v === undefined || v === null ? '' : String(v));
   const safe = /^[=+\-@\t\r]/.test(s) ? `'${s}` : s;
   return /[",\r\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe;

@@ -6,6 +6,7 @@ import type { CalculateRequest } from '../dtos/pricing.dto';
 import { recordAudit } from './audit.service';
 import { reserveCoupon } from './coupon.reserve';
 import { releaseSameCodeReservation } from './coupon.requote';
+import { computeTax } from './tax.service';
 import { priceCart } from './pricing.price';
 import { buildQuote } from './pricing.response';
 import type { CalculateResponse } from './pricing.response';
@@ -31,13 +32,15 @@ export async function calculatePricing(
   if (!couponCode) {
     const shippingOptions = shippingOptionsFor(result.total);
     const shipping = selectShipping(shippingOptions, delivery);
-    const audit = await recordAudit({ cartId, context, items, result, shipping });
+    const tax = await computeTax(context.region, result.total);
+    const audit = await recordAudit({ cartId, context, items, result, shipping, tax });
     return buildQuote({
       ...parts,
       auditId: audit.auditId,
       calculatedAt: audit.createdAt,
       shippingOptions,
       shipping,
+      tax,
     });
   }
   const userId = context.userId ?? '';
@@ -60,6 +63,7 @@ export async function calculatePricing(
     );
     const shippingOptions = shippingOptionsFor(result.total - coupon.discountAmount);
     const shipping = selectShipping(shippingOptions, delivery);
+    const tax = await computeTax(context.region, result.total - coupon.discountAmount);
     const audit = await recordAudit(
       {
         cartId,
@@ -68,6 +72,7 @@ export async function calculatePricing(
         result,
         auditId,
         shipping,
+        tax,
         coupon: {
           code: coupon.code,
           discountAmount: coupon.discountAmount,
@@ -84,6 +89,7 @@ export async function calculatePricing(
       coupon,
       shippingOptions,
       shipping,
+      tax,
     });
   });
 }

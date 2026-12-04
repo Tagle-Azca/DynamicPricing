@@ -3,7 +3,9 @@ import { AppError } from '../errors/AppError';
 import { selectShipping, shippingOptionsFor } from '../config/shipping';
 import type { ShippingOption } from '../config/shipping';
 import type { AuditSnapshot } from '../dtos/audit.dto';
+import type { TaxBlock } from '../dtos/tax.dto';
 import { couponDiscount } from './coupon.discount';
+import { computeTax, sameTax } from './tax.service';
 import { priceCart } from './pricing.price';
 import { withLineTotals } from './pricing.response';
 import type { QuoteItem } from './pricing.response';
@@ -15,6 +17,7 @@ export interface RepricedOrder {
   totalDiscount: number;
   couponDiscount: number;
   shipping: ShippingOption;
+  tax?: TaxBlock;
   grandTotal: number;
   currency: string;
 }
@@ -43,7 +46,9 @@ export async function repriceAudit(
     discount = couponDiscount(coupon.discountType, coupon.value, result.total);
   }
   const current = selectShipping(shippingOptionsFor(result.total - discount), shipping.method);
+  const tax = await computeTax(audit.context.region, result.total - discount);
   const unchanged =
+    sameTax(tax, audit.tax) &&
     result.subtotal === audit.result.subtotal &&
     result.totalDiscount === audit.result.totalDiscount &&
     result.total === audit.result.total &&
@@ -56,7 +61,8 @@ export async function repriceAudit(
     totalDiscount: result.totalDiscount,
     couponDiscount: discount,
     shipping: current,
-    grandTotal: result.total - discount + current.amount,
+    ...(tax ? { tax } : {}),
+    grandTotal: result.total - discount + (tax?.amount ?? 0) + current.amount,
     currency: result.currency,
   };
 }

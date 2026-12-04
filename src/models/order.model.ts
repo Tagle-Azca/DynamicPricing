@@ -27,6 +27,8 @@ const orderSchema = new Schema<OrderDoc>(
     contact: { type: Schema.Types.Mixed, required: true, immutable: true },
     address: { type: Schema.Types.Mixed, required: true, immutable: true },
     coupon: { type: Schema.Types.Mixed, immutable: true },
+    region: { type: String, immutable: true },
+    tax: { type: Schema.Types.Mixed, immutable: true },
     createdAt: { type: Date, required: true, immutable: true, default: () => new Date() },
   },
   { collection: 'orders', versionKey: false, strict: 'throw', timestamps: false },

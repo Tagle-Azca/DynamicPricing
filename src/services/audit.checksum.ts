@@ -1,5 +1,6 @@
 import { createHash } from 'node:crypto';
 import type { ShippingOption } from '../config/shipping';
+import type { TaxBlock } from '../dtos/tax.dto';
 import type { AuditCoupon, CartItem, PricingContext, PricingResult } from '../dtos/pricing.dto';
 
 export interface ChecksumParts {
@@ -10,11 +11,12 @@ export interface ChecksumParts {
   result: PricingResult;
   coupon?: AuditCoupon;
   shipping?: ShippingOption;
+  tax?: TaxBlock;
 }
 
-/** Coupon and shipping join the checksummed snapshot only when present, so old audits verify. */
+/** Coupon, shipping and tax join the checksummed snapshot only when present, so old audits verify. */
 export function checksumSnapshot(p: ChecksumParts): Record<string, unknown> {
-  const { auditId, cartId, context, items, result, coupon, shipping } = p;
+  const { auditId, cartId, context, items, result, coupon, shipping, tax } = p;
   return {
     auditId,
     cartId,
@@ -23,6 +25,7 @@ export function checksumSnapshot(p: ChecksumParts): Record<string, unknown> {
     result,
     ...(coupon ? { coupon } : {}),
     ...(shipping ? { shipping } : {}),
+    ...(tax ? { tax } : {}),
   };
 }
 

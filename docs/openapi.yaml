@@ -555,18 +555,137 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+  /admin/audits/verify:
+    post:
+      tags: [Admin]
+      summary: Recompute the checksum of many audits (by ids or by date range)
+      description: |
+        Body is EITHER `{ auditIds }` (1 to 500 uuids, de-duplicated) OR `{ from?, to? }`
+        (at least one); both or neither is 400. In range mode more than the export limit gives
+        422 EXPORT_TOO_LARGE and `missing` is always empty. No audit bodies are returned.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              properties:
+                auditIds:
+                  type: array
+                  minItems: 1
+                  maxItems: 500
+                  items: { type: string, format: uuid }
+                from: { type: string, format: date-time }
+                to: { type: string, format: date-time }
+      responses:
+        '200':
+          description: Verification summary
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/VerifyReport' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422':
+          description: EXPORT_TOO_LARGE
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /admin/audits/{auditId}:
     get:
       tags: [Admin]
-      summary: Get any audit with checksumValid recomputed on read
+      summary: Get any audit with checksumValid recomputed on read and its couponEvents
       parameters:
         - { $ref: '#/components/parameters/AuditId' }
       responses:
-        '200': { $ref: '#/components/responses/DataObject' }
+        '200':
+          description: The audit, checksumValid and the ordered coupon events
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/AdminAudit' }
         '400': { $ref: '#/components/responses/ValidationError' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /admin/taxes:
+    get:
+      tags: [Admin]
+      summary: List tax rates sorted by region
+      responses:
+        '200':
+          description: Tax rates
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/TaxRate' } }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/taxes/{region}:
+    put:
+      tags: [Admin]
+      summary: Create or update the tax rate of a region (basis points; isActive defaults to true)
+      parameters:
+        - { $ref: '#/components/parameters/Region' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PutTaxRate' }
+      responses:
+        '200':
+          description: The stored rate
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TaxRate' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /admin/tax/report:
+    get:
+      tags: [Admin]
+      summary: Fiscal export of confirmed orders by period or date range
+      description: |
+        Send EITHER `period` (`YYYY`, `YYYY-MM` or `YYYY-Qn`, UTC) OR `from`/`to`. Both or
+        neither is 400. Orders without tax appear with taxAmount 0 and rateBps 0. More than the
+        export limit gives 422 EXPORT_TOO_LARGE.
+      parameters:
+        - { name: format, in: query, schema: { type: string, enum: [json, csv] } }
+        - name: period
+          in: query
+          schema: { type: string, pattern: '^\d{4}(-(0[1-9]|1[0-2])|-Q[1-4])?$' }
+        - { name: from, in: query, schema: { type: string, format: date-time } }
+        - { name: to, in: query, schema: { type: string, format: date-time } }
+      responses:
+        '200':
+          description: Report rows and per-region/currency summary
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/TaxReport' }
+            text/csv:
+              schema: { type: string }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422':
+          description: EXPORT_TOO_LARGE
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
 components:
   securitySchemes:
     bearerAuth:
@@ -818,7 +937,12 @@ components:
         shipping:
           allOf: [{ $ref: '#/components/schemas/ShippingOption' }]
           description: Present only when delivery was sent
-        grandTotal: { type: integer, description: finalTotal plus shipping; only with delivery }
+        tax:
+          allOf: [{ $ref: '#/components/schemas/TaxBlock' }]
+          description: Present only when context.region has an active rate above 0
+        grandTotal:
+          type: integer
+          description: finalTotal plus tax.amount (when present) plus shipping; only with delivery
         nextThreshold: { $ref: '#/components/schemas/NextThreshold' }
     PublicCampaign:
       type: object
@@ -865,8 +989,12 @@ components:
         couponDiscount: { type: integer }
         savings: { type: integer }
         shipping: { $ref: '#/components/schemas/ShippingOption' }
-        grandTotal: { type: integer }
+        grandTotal: { type: integer, description: includes tax.amount when tax is present }
         currency: { type: string }
+        region: { type: string, description: Quoted region; present only when the quote had one }
+        tax:
+          allOf: [{ $ref: '#/components/schemas/TaxBlock' }]
+          description: The audited tax block; present only when the quote was taxed
         contact: { type: object }
         address: { type: object }
         coupon:
@@ -907,8 +1035,86 @@ components:
         shipping:
           allOf: [{ $ref: '#/components/schemas/ShippingOption' }]
           description: Present only when the audit was calculated with delivery
+        tax:
+          allOf: [{ $ref: '#/components/schemas/TaxBlock' }]
+          description: Present only when the quote was taxed; part of the checksum when present
         checksum: { type: string }
         createdAt: { type: string, format: date-time }
+    AdminAudit:
+      allOf:
+        - $ref: '#/components/schemas/Audit'
+        - type: object
+          properties:
+            checksumValid: { type: boolean }
+            couponEvents:
+              type: array
+              description: Append-only coupon lifecycle events, ordered by `at` ascending
+              items:
+                type: object
+                properties:
+                  type: { type: string, enum: [RESERVED, RELEASED, EXPIRED, CONSUMED] }
+                  couponCode: { type: string }
+                  reservationId: { type: string }
+                  at: { type: string, format: date-time }
+    TaxBlock:
+      type: object
+      properties:
+        region: { type: string }
+        name: { type: string }
+        rateBps: { type: integer, minimum: 1, maximum: 10000, description: Basis points }
+        base: { type: integer, description: finalTotal (after campaigns and coupon), no shipping }
+        amount: { type: integer, description: round(base * rateBps / 10000) in cents }
+    TaxRate:
+      type: object
+      properties:
+        region: { type: string, pattern: '^[A-Z]{2}$' }
+        rateBps: { type: integer, minimum: 0, maximum: 10000 }
+        name: { type: string }
+        isActive: { type: boolean }
+    PutTaxRate:
+      type: object
+      additionalProperties: false
+      required: [rateBps, name]
+      properties:
+        rateBps: { type: integer, minimum: 0, maximum: 10000 }
+        name: { type: string, minLength: 1, maxLength: 80 }
+        isActive: { type: boolean }
+    TaxReport:
+      type: object
+      properties:
+        period: { type: string, description: Echo of the requested period }
+        from: { type: string, format: date-time }
+        to: { type: string, format: date-time }
+        rows:
+          type: array
+          items:
+            type: object
+            properties:
+              orderNumber: { type: string }
+              createdAt: { type: string, format: date-time }
+              region: { type: string }
+              currency: { type: string }
+              taxableBase: { type: integer }
+              rateBps: { type: integer }
+              taxAmount: { type: integer }
+              grandTotal: { type: integer }
+        summary:
+          type: array
+          items:
+            type: object
+            properties:
+              region: { type: string }
+              currency: { type: string }
+              orders: { type: integer }
+              taxableBase: { type: integer }
+              taxAmount: { type: integer }
+    VerifyReport:
+      type: object
+      properties:
+        checked: { type: integer }
+        valid: { type: integer }
+        invalid: { type: array, items: { type: string, format: uuid } }
+        missing: { type: array, items: { type: string, format: uuid } }
     Campaign:
       type: object
       required: [code, name, type, value, startsAt, endsAt]

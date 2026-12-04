@@ -39,6 +39,14 @@ function breakdown(q) {
         'discount',
       ),
     );
+  if (q.tax)
+    rows.push(
+      ...row(
+        `${q.tax.name} (${q.tax.region})`,
+        formatMoney(q.tax.amount, { currency: cur }),
+        'tax',
+      ),
+    );
   rows.push(
     ...row(
       'Shipping',

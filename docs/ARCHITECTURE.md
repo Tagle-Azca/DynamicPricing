@@ -269,6 +269,11 @@ sequenceDiagram
   S-->>Ad: snapshot(s) + checksumValid (false si se editó fuera de la API)
 ```
 
+## Impuestos y eventos de cupones
+
+- Impuesto: tras aplicar campañas y cupón, `calculate` consulta `TaxRate` de `context.region` (`tax.service.ts`) y calcula `round(finalTotal * rateBps / 10000)`; el bloque `tax` se guarda en la auditoría antes de escribirla (checksum solo si existe) y el recálculo del pedido (`order.reprice.ts`) lo compara con la tasa vigente (`PRICE_CHANGED` si difiere). `GET /admin/tax/report` lee los pedidos del periodo.
+- Eventos: `coupon.events.ts` agrega un `CouponEvent` con la sesión de la transacción que cambia la reserva (`reserveCoupon`, `releaseOne`, `order.place.ts`), de modo que el evento y el cambio se confirman o se revierten juntos. `POST /admin/audits/verify` reutiliza `isChecksumValid`.
+
 ## Pedidos, envío y nivel del cliente
 
 - `pricing.price.ts` calcula un carrito solo con datos del servidor (catálogo y campañas) y lo reutilizan `calculate` y el recálculo del pedido; `pricing.response.ts` arma la respuesta (`lineTotal`, `savings`, `shippingOptions`, `nextThreshold`) y `config/shipping.ts` guarda las tarifas.

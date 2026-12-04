@@ -4,6 +4,7 @@ import { Coupon } from '../models/coupon.model';
 import { CouponReservation } from '../models/couponReservation.model';
 import { AppError } from '../errors/AppError';
 import type { ReleaseResponse } from '../dtos/coupon.dto';
+import { recordCouponEvent } from './coupon.events';
 
 interface Released {
   couponCode: string;
@@ -27,6 +28,7 @@ export async function releaseOne(
   filter: Record<string, unknown>,
   session: ClientSession,
   now: Date,
+  eventType: 'RELEASED' | 'EXPIRED' = 'RELEASED',
 ): Promise<Released | null> {
   const flipped = await CouponReservation.findOneAndUpdate(
     { ...filter, status: 'RESERVED' },
@@ -34,6 +36,18 @@ export async function releaseOne(
     { session },
   );
   if (!flipped) return null;
+  await recordCouponEvent(
+    eventType,
+    {
+      auditId: flipped.auditId,
+      couponCode: flipped.couponCode,
+      userId: flipped.userId,
+      reservationId: String(flipped._id),
+      discount: flipped.discount,
+    },
+    now,
+    session,
+  );
   return {
     couponCode: flipped.couponCode,
     remainingUses: await restoreUse(flipped.couponCode, session),
@@ -76,7 +90,7 @@ export async function releaseExpiredReservations(now: Date = new Date()): Promis
     let progressed = 0;
     for (const { _id } of batch) {
       const done = await mongoose.connection.transaction((session) =>
-        releaseOne({ _id }, session, now),
+        releaseOne({ _id }, session, now, 'EXPIRED'),
       );
       if (done) progressed += 1;
     }

@@ -9,6 +9,7 @@ import * as campaign from '../dtos/adminCampaign.dto';
 import * as coupon from '../dtos/adminCoupon.dto';
 import { createAdminProductsRouter } from './adminProducts.routes';
 import { createAdminRegionsRouter } from './adminRegions.routes';
+import { createAdminTaxRouter } from './adminTax.routes';
 
 export function createAdminRouter(authenticate: RequestHandler): Router {
   const router = Router();
@@ -23,6 +24,11 @@ export function createAdminRouter(authenticate: RequestHandler): Router {
     '/audits/export',
     validate('query', audit.exportAuditsQuerySchema),
     asyncHandler(h.exportAuditsHandler),
+  );
+  router.post(
+    '/audits/verify',
+    validate('body', audit.verifyAuditsSchema),
+    asyncHandler(h.verifyAuditsHandler),
   );
   router.get(
     '/audits/:auditId',
@@ -57,5 +63,6 @@ export function createAdminRouter(authenticate: RequestHandler): Router {
   );
   router.use(createAdminProductsRouter());
   router.use(createAdminRegionsRouter());
+  router.use(createAdminTaxRouter());
   return router;
 }
