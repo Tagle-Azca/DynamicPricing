@@ -28,6 +28,8 @@ export function toOrderBody(doc: OrderDoc): OrderBody {
     contact: doc.contact,
     address: doc.address,
     ...(doc.coupon ? { coupon: doc.coupon } : {}),
+    ...(doc.region ? { region: doc.region } : {}),
+    ...(doc.tax ? { tax: doc.tax } : {}),
     createdAt: doc.createdAt,
   };
 }

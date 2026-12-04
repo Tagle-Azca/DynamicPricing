@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { ShippingOption } from '../config/shipping';
 import type { QuoteItem } from '../services/pricing.response';
+import type { TaxBlock } from './tax.dto';
 
 export const createOrderSchema = z
   .object({
@@ -54,5 +55,7 @@ export interface OrderBody {
   contact: CreateOrderRequest['contact'];
   address: CreateOrderRequest['address'];
   coupon?: OrderCoupon;
+  region?: string;
+  tax?: TaxBlock;
   createdAt: Date;
 }

@@ -4,6 +4,7 @@ import { AppError } from '../errors/AppError';
 import type { AuditSnapshot } from '../dtos/audit.dto';
 import type { ExportAuditsQuery, ListAuditsQuery } from '../dtos/adminAudit.dto';
 import { checksumSnapshot, computeChecksum } from './audit.checksum';
+import { listCouponEvents } from './coupon.events';
 
 export async function listAudits(query: ListAuditsQuery): Promise<AuditSnapshot[]> {
   const filter: Record<string, string> = {};
@@ -22,10 +23,11 @@ export function isChecksumValid(a: AuditSnapshot): boolean {
 
 export async function getAuditVerified(
   auditId: string,
-): Promise<AuditSnapshot & { checksumValid: boolean }> {
+): Promise<AuditSnapshot & { checksumValid: boolean; couponEvents: unknown[] }> {
   const doc = await PricingAudit.findOne({ auditId }).select('-_id').lean<AuditSnapshot>();
   if (!doc) throw new AppError(404, 'AUDIT_NOT_FOUND', `Audit ${auditId} not found`);
-  return { ...doc, checksumValid: isChecksumValid(doc) };
+  const couponEvents = await listCouponEvents(auditId);
+  return { ...doc, checksumValid: isChecksumValid(doc), couponEvents };
 }
 
 export const EXPORT_MAX_ROWS = 10000;

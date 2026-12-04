@@ -6,6 +6,7 @@ import { AppError } from '../errors/AppError';
 import type { AuditSnapshot } from '../dtos/audit.dto';
 import type { CreateOrderRequest } from '../dtos/order.dto';
 import { generateOrderNumber } from './order.number';
+import { recordCouponEvent } from './coupon.events';
 import type { RepricedOrder } from './order.reprice';
 
 export interface PlacedOrder {
@@ -55,6 +56,18 @@ async function writeOrder(
       if (!consumed) {
         throw new AppError(409, 'COUPON_RESERVATION_INVALID', 'Coupon reservation is not valid');
       }
+      await recordCouponEvent(
+        'CONSUMED',
+        {
+          auditId,
+          couponCode: audit.coupon.code,
+          userId,
+          reservationId: String(consumed._id),
+          discount: consumed.discount,
+        },
+        now,
+        session,
+      );
     }
     const couponDiscount = priced.couponDiscount;
     const [created] = await Order.create(
@@ -73,6 +86,8 @@ async function writeOrder(
           shipping: priced.shipping,
           grandTotal: priced.grandTotal,
           currency: priced.currency,
+          ...(audit.context.region ? { region: audit.context.region } : {}),
+          ...(priced.tax ? { tax: priced.tax } : {}),
           contact: body.contact,
           address: body.address,
           ...(audit.coupon

@@ -109,7 +109,7 @@ El JWT se guarda solo en memoria, así que al recargar la página se cierra la s
 - El checksum de la auditoría es un SHA-256 sin llave: detecta ediciones accidentales o simples, pero no
   a alguien con acceso de escritura a MongoDB que lo recalcule. Planeado: HMAC-SHA256 con un secreto
   dedicado.
-- Fuera de alcance de esta entrega: impuestos, eventos de cupones y verificación masiva, revocación de
+- Fuera de alcance de esta entrega: revocación de
   tokens y límite de intentos de inicio de sesión por cuenta.
 
 ## Evidencia
@@ -121,7 +121,7 @@ npm run evidence
 Genera un `JWT_SECRET` aleatorio si no hay uno, crea un cliente, inicia sesión por HTTP y envía el
 token en cada solicitud. Levanta un replica set de MongoDB en memoria (`mongodb-memory-server`, el
 binario se descarga la primera vez), carga los datos de ejemplo, ejecuta la app, hace solicitudes HTTP
-reales para 46 escenarios (catálogo y productos, cupones por `auditId`, liberación y expiración de
+reales para 61 escenarios (catálogo y productos, impuestos y reporte fiscal, eventos de cupones y verificación masiva, cupones por `auditId`, liberación y expiración de
 reservas, una prueba de concurrencia de 25 solicitudes, la inmutabilidad de
 la auditoría y una prueba de arranque de `server.ts` con SIGINT) y escribe
 `docs/evidence/EVIDENCE.md`. El código de salida es distinto de cero si algún escenario falla.
@@ -341,6 +341,27 @@ perUserLimit?` (1..1000, por defecto 1). `remainingUses` empieza en `maxUses`. `
 - Precios por región: envía `context.region` (por ejemplo `CN`) a `/pricing/calculate`; las campañas con
   `conditions.regions` aplican solo para esas regiones, y si no se omiten con `REGION_NOT_ELIGIBLE`. Los
   precios por temporada son solo rangos de fechas que el admin define cada año.
+
+### Impuestos por región y reporte fiscal
+
+Todo bajo `/api/v1/admin` (admin). Los precios no incluyen impuestos; la base es `finalTotal` sin envío.
+
+- `GET /taxes` lista las tasas por región. `PUT /taxes/:region` crea o actualiza `{ rateBps, name, isActive? }`
+  (`rateBps` entero de 0 a 10000, puntos base; 400 si es inválido).
+- Con `context.region` y una tasa activa mayor que 0, `/pricing/calculate` devuelve `tax` y
+  `grandTotal = finalTotal + tax.amount + shipping`. La auditoría guarda `tax` (en el checksum solo si
+  existe) y `POST /orders` devuelve 409 `PRICE_CHANGED` si la tasa cambió desde la cotización.
+- `GET /tax/report?period=YYYY|YYYY-MM|YYYY-Qn` (UTC) o `from=&to=`, `format=json|csv`: filas por pedido
+  y resumen por región y moneda; máximo 10000 filas (422 `EXPORT_TOO_LARGE`); CSV como `tax-report.csv`.
+- `npm run seed` hace upsert de tasas de ejemplo (`TaxRate`: MX 16 %, US 7 %, ES 21 %) sin borrar otras.
+
+### Eventos de cupones y verificación masiva
+
+- Cada reserva escribe eventos `RESERVED`, `RELEASED`, `EXPIRED` o `CONSUMED` en la colección de solo
+  anexar `CouponEvent`, dentro de la misma transacción del cambio de estado. `GET /audits/:auditId`
+  (admin) los devuelve en `couponEvents`; el endpoint del cliente no cambia.
+- `POST /audits/verify` (admin): `{ auditIds: [...] }` (1 a 500 uuids) o `{ from?, to? }`; responde
+  `{ checked, valid, invalid, missing }`. En modo rango, máximo 10000 auditorías (422 `EXPORT_TOO_LARGE`).
 
 ### Envío, pedidos, campañas activas y nivel del cliente
 

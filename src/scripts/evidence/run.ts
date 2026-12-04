@@ -13,6 +13,8 @@ import { runImmutabilityScenario } from './immutability.scenario';
 import { runAdminScenarios } from './admin.scenarios';
 import { runAdminRegionScenarios } from './adminRegions.scenarios';
 import { runOrderScenarios } from './order.scenarios';
+import { runTaxScenarios } from './tax.scenarios';
+import { runCouponEventScenarios } from './couponEvents.scenarios';
 import { runBootSmoke } from './bootSmoke.scenario';
 import { loginEvidenceCustomer } from './auth.setup';
 import { ensureEvidenceSecret, evidenceConfig } from './evidenceConfig';
@@ -51,6 +53,8 @@ async function main(): Promise<number> {
     await runAdminScenarios(h);
     await runAdminRegionScenarios(h);
     await runOrderScenarios(h);
+    await runTaxScenarios(h);
+    await runCouponEventScenarios(h);
     await runBootSmoke(h, uri);
 
     const file = await writeReport(h.records);

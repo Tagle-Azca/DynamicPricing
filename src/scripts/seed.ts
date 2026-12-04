@@ -5,10 +5,11 @@ import { Campaign } from '../models/campaign.model';
 import { Product } from '../models/product.model';
 import { Coupon } from '../models/coupon.model';
 import { CouponReservation } from '../models/couponReservation.model';
+import { TaxRate } from '../models/taxRate.model';
 import { User } from '../models/user.model';
 import { createUser } from '../services/user.service';
 import type { Env } from '../config/env';
-import { CATALOG, buildCampaigns, buildCoupons } from './seedData';
+import { CATALOG, TAX_RATES, buildCampaigns, buildCoupons } from './seedData';
 import { seedRefusal } from './seedGuard';
 
 export async function seedDatabase(now: Date = new Date()): Promise<void> {
@@ -22,6 +23,16 @@ export async function seedDatabase(now: Date = new Date()): Promise<void> {
   await Campaign.insertMany(buildCampaigns(now));
   await Coupon.insertMany(buildCoupons(now));
   await Product.insertMany(CATALOG);
+  // Upsert only: demo rates never overwrite an admin's other regions.
+  await TaxRate.bulkWrite(
+    TAX_RATES.map((r) => ({
+      updateOne: {
+        filter: { region: r.region },
+        update: { $set: { ...r, isActive: true } },
+        upsert: true,
+      },
+    })),
+  );
 }
 
 async function seedAdmin(env: Env): Promise<void> {

@@ -5,6 +5,7 @@ import { AppError } from '../errors/AppError';
 import type { AuditSnapshot } from '../dtos/audit.dto';
 import type { Principal } from '../dtos/auth.dto';
 import type { ShippingOption } from '../config/shipping';
+import type { TaxBlock } from '../dtos/tax.dto';
 import type { AuditCoupon, CartItem, PricingContext, PricingResult } from '../dtos/pricing.dto';
 import { checksumSnapshot, computeChecksum } from './audit.checksum';
 
@@ -16,6 +17,7 @@ export interface AuditInput {
   auditId?: string;
   coupon?: AuditCoupon;
   shipping?: ShippingOption;
+  tax?: TaxBlock;
 }
 
 export async function recordAudit(
@@ -23,8 +25,17 @@ export async function recordAudit(
   session?: ClientSession,
 ): Promise<{ auditId: string; createdAt: Date }> {
   const auditId = input.auditId ?? randomUUID();
-  const { cartId, context, items, result, coupon, shipping } = input;
-  const snapshot = checksumSnapshot({ auditId, cartId, context, items, result, coupon, shipping });
+  const { cartId, context, items, result, coupon, shipping, tax } = input;
+  const snapshot = checksumSnapshot({
+    auditId,
+    cartId,
+    context,
+    items,
+    result,
+    coupon,
+    shipping,
+    tax,
+  });
   const checksum = computeChecksum(snapshot);
   const createdAt = new Date();
   await PricingAudit.create([{ ...snapshot, checksum, createdAt }], { session });

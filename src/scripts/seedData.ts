@@ -4,6 +4,12 @@ import type { ProductDoc } from '../models/product.model';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+export const TAX_RATES = [
+  { region: 'MX', rateBps: 1600, name: 'IVA' },
+  { region: 'US', rateBps: 700, name: 'Sales tax' },
+  { region: 'ES', rateBps: 2100, name: 'IVA' },
+] as const;
+
 export const CATALOG: ProductDoc[] = [
   { sku: 'SKU-LAPTOP', name: 'Laptop 14"', category: 'electronics', unitPrice: 120000 },
   { sku: 'SKU-PHONE', name: 'Smartphone', category: 'electronics', unitPrice: 80000 },

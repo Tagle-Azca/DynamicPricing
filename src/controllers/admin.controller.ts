@@ -1,5 +1,6 @@
 import type { Request, Response } from 'express';
 import { exportAudits, getAuditVerified, listAudits } from '../services/audit.query.service';
+import { verifyAudits } from '../services/audit.verify.service';
 import { auditsToCsv } from '../services/audit.csv';
 import {
   createCampaign,
@@ -9,7 +10,7 @@ import {
   updateCampaign,
   updateCoupon,
 } from '../services/admin.catalog.service';
-import type { ExportAuditsQuery, ListAuditsQuery } from '../dtos/adminAudit.dto';
+import type { ExportAuditsQuery, ListAuditsQuery, VerifyAuditsBody } from '../dtos/adminAudit.dto';
 import type { CreateCampaign, UpdateCampaign } from '../dtos/adminCampaign.dto';
 import type { CreateCoupon, UpdateCoupon } from '../dtos/adminCoupon.dto';
 
@@ -20,6 +21,10 @@ export async function listAuditsHandler(req: Request, res: Response): Promise<vo
 
 export async function getAuditHandler(req: Request, res: Response): Promise<void> {
   res.status(200).json({ data: await getAuditVerified(String(req.params.auditId)) });
+}
+
+export async function verifyAuditsHandler(req: Request, res: Response): Promise<void> {
+  res.status(200).json({ data: await verifyAudits(req.body as VerifyAuditsBody) });
 }
 
 export async function exportAuditsHandler(req: Request, res: Response): Promise<void> {
