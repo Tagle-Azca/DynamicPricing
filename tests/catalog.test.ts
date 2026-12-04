@@ -60,6 +60,7 @@ describe('GET /catalog', () => {
       category: 'accessories',
       unitPrice: 1000,
       currency: 'USD',
+      imageUrl: expect.stringMatching(/^https:\/\/res\.cloudinary\.com\//) as unknown,
     });
   });
 });
