@@ -46,12 +46,13 @@ describe('product imageUrl [DoD-1]', () => {
     const res = await create('IMG-1', OK);
     expect(res.status).toBe(201);
     expect(res.body.data.imageUrl).toBe(OK);
+    expect((await create('IMG-PLAIN')).status).toBe(201);
     const catalog = await request(app)
       .get('/api/v1/catalog')
       .set(...bearer(customer.token));
     const item = catalog.body.data.find((p: { sku: string }) => p.sku === 'IMG-1');
     expect(item.imageUrl).toBe(OK);
-    const plain = catalog.body.data.find((p: { sku: string }) => p.sku === 'SKU-MOUSE');
+    const plain = catalog.body.data.find((p: { sku: string }) => p.sku === 'IMG-PLAIN');
     expect(plain).not.toHaveProperty('imageUrl');
     const list = await asAdmin('get', P);
     expect(list.body.data.find((p: { sku: string }) => p.sku === 'IMG-1').imageUrl).toBe(OK);

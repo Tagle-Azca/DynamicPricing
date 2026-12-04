@@ -11,18 +11,102 @@ export const TAX_RATES = [
 ] as const;
 
 export const CATALOG: ProductDoc[] = [
-  { sku: 'SKU-LAPTOP', name: 'Laptop 14"', category: 'electronics', unitPrice: 120000 },
-  { sku: 'SKU-PHONE', name: 'Smartphone', category: 'electronics', unitPrice: 80000 },
-  { sku: 'SKU-HEADPHONES', name: 'Wireless headphones', category: 'audio', unitPrice: 15000 },
-  { sku: 'SKU-KEYBOARD', name: 'Mechanical keyboard', category: 'accessories', unitPrice: 2500 },
-  { sku: 'SKU-MOUSE', name: 'Optical mouse', category: 'accessories', unitPrice: 1500 },
-  { sku: 'SKU-CABLE', name: 'USB-C cable', category: 'accessories', unitPrice: 1000 },
-  { sku: 'SKU-MONITOR', name: 'Ultrawide monitor 34"', category: 'electronics', unitPrice: 45000 },
-  { sku: 'SKU-TABLET', name: 'Tablet 11"', category: 'electronics', unitPrice: 35000 },
-  { sku: 'SKU-WATCH', name: 'Smartwatch', category: 'electronics', unitPrice: 20000 },
-  { sku: 'SKU-SPEAKER', name: 'Bluetooth speaker', category: 'audio', unitPrice: 6000 },
-  { sku: 'SKU-WEBCAM', name: 'HD webcam', category: 'accessories', unitPrice: 4500 },
-  { sku: 'SKU-CHARGER', name: 'Fast charger 65W', category: 'accessories', unitPrice: 3500 },
+  {
+    sku: 'SKU-LAPTOP',
+    name: 'Laptop 14"',
+    category: 'electronics',
+    unitPrice: 120000,
+    imageUrl:
+      'https://res.cloudinary.com/dgpby6sho/image/upload/v1796361365/dynamicpricing/laptop.jpg',
+  },
+  {
+    sku: 'SKU-PHONE',
+    name: 'Smartphone',
+    category: 'electronics',
+    unitPrice: 80000,
+    imageUrl:
+      'https://res.cloudinary.com/dgpby6sho/image/upload/v1796361366/dynamicpricing/phone.jpg',
+  },
+  {
+    sku: 'SKU-HEADPHONES',
+    name: 'Wireless headphones',
+    category: 'audio',
+    unitPrice: 15000,
+    imageUrl:
+      'https://res.cloudinary.com/dgpby6sho/image/upload/v1796361366/dynamicpricing/headphones.jpg',
+  },
+  {
+    sku: 'SKU-KEYBOARD',
+    name: 'Mechanical keyboard',
+    category: 'accessories',
+    unitPrice: 2500,
+    imageUrl:
+      'https://res.cloudinary.com/dgpby6sho/image/upload/v1796361367/dynamicpricing/keyboard.jpg',
+  },
+  {
+    sku: 'SKU-MOUSE',
+    name: 'Optical mouse',
+    category: 'accessories',
+    unitPrice: 1500,
+    imageUrl:
+      'https://res.cloudinary.com/dgpby6sho/image/upload/v1796361368/dynamicpricing/mouse.jpg',
+  },
+  {
+    sku: 'SKU-CABLE',
+    name: 'USB-C cable',
+    category: 'accessories',
+    unitPrice: 1000,
+    imageUrl:
+      'https://res.cloudinary.com/dgpby6sho/image/upload/v1796361368/dynamicpricing/cable.jpg',
+  },
+  {
+    sku: 'SKU-MONITOR',
+    name: 'Ultrawide monitor 34"',
+    category: 'electronics',
+    unitPrice: 45000,
+    imageUrl:
+      'https://res.cloudinary.com/dgpby6sho/image/upload/v1796361369/dynamicpricing/monitor.jpg',
+  },
+  {
+    sku: 'SKU-TABLET',
+    name: 'Tablet 11"',
+    category: 'electronics',
+    unitPrice: 35000,
+    imageUrl:
+      'https://res.cloudinary.com/dgpby6sho/image/upload/v1796361370/dynamicpricing/tablet.jpg',
+  },
+  {
+    sku: 'SKU-WATCH',
+    name: 'Smartwatch',
+    category: 'electronics',
+    unitPrice: 20000,
+    imageUrl:
+      'https://res.cloudinary.com/dgpby6sho/image/upload/v1796361370/dynamicpricing/watch.jpg',
+  },
+  {
+    sku: 'SKU-SPEAKER',
+    name: 'Bluetooth speaker',
+    category: 'audio',
+    unitPrice: 6000,
+    imageUrl:
+      'https://res.cloudinary.com/dgpby6sho/image/upload/v1796361371/dynamicpricing/speaker.jpg',
+  },
+  {
+    sku: 'SKU-WEBCAM',
+    name: 'HD webcam',
+    category: 'accessories',
+    unitPrice: 4500,
+    imageUrl:
+      'https://res.cloudinary.com/dgpby6sho/image/upload/v1796361371/dynamicpricing/webcam.jpg',
+  },
+  {
+    sku: 'SKU-CHARGER',
+    name: 'Fast charger 65W',
+    category: 'accessories',
+    unitPrice: 3500,
+    imageUrl:
+      'https://res.cloudinary.com/dgpby6sho/image/upload/v1796361372/dynamicpricing/charger.jpg',
+  },
 ].map((p) => ({ ...p, currency: 'USD', isActive: true }));
 
 export function buildCampaigns(now: Date): CampaignDoc[] {
